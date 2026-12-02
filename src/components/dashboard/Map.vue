@@ -2,7 +2,7 @@
   <div class="flex w-full flex-col gap-4">
 
     <div class="m-5 flex flex-col gap-2">
-      <form class="flex gap-2" @submit.prevent="rechercher">
+      <form class="flex gap-2" @submit.prevent="research">
         <input
             v-model="recherche"
             placeholder="lat, lng (ex : 47.6377, 6.8629)"
@@ -96,10 +96,27 @@
               <p class="text-sm text-[#1b2a22]">{{ selectedZone.garde?.name }}</p>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <p class="text-[13px] text-[#55655b]">Niveau de sécheresse</p>
-              <p class="text-sm text-[#1b2a22]">{{ selectedZone.niveauSecheresse }}</p>
-            </div>
+            <table v-if="meteos.length" class="w-full border-collapse text-sm">
+              <thead>
+              <tr class="text-left text-[13px] text-[#55655b]">
+                <th class="py-1.5 pr-2 font-medium">Jour</th>
+                <th class="py-1.5 pr-2 font-medium">Pluie</th>
+                <th class="py-1.5 font-medium">Vent</th>
+              </tr>
+              </thead>
+              <tbody>
+              <tr
+                  v-for="meteo in meteos"
+                  :key="meteo._id"
+                  class="border-t border-[#e3e9e4] text-[#1b2a22]"
+              >
+                <td class="py-2 pr-2 font-bold">{{ formatDate(meteo.date) }}</td>
+                <td class="py-2 pr-2">{{ meteo.pluieMm }} mm</td>
+                <td class="py-2">{{ meteo.ventKmh }} km/h {{ meteo.directionVent }}</td>
+              </tr>
+              </tbody>
+            </table>
+
 
             <button
                 type="submit"
@@ -157,20 +174,23 @@
 
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import {ref, computed, watch, onMounted, onBeforeUnmount} from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import intersect from '@turf/intersect';
-import { feature, featureCollection } from '@turf/helpers';
+import {feature, featureCollection} from '@turf/helpers';
 import ConfirmDeleteDialog from '@/components/common/ConfirmDeleteDialog.vue';
 import ConfirmUpdateDialog from '@/components/common/ConfirmUpdateDialog.vue';
-import { useZonesStore } from '@/stores/modules/zones.store.js';
-import { useAuthStore } from '@/stores/modules/auth.store.js';
+import {useZonesStore} from '@/stores/modules/zones.store.js';
+import {useAuthStore} from '@/stores/modules/auth.store.js';
+import {useMeteosStore} from "@/stores/modules/meteos.store.js";
+import {formatDate} from "../../utils/formatter.js";
 
 const zonesStore = useZonesStore();
 const authStore = useAuthStore();
+const meteosStore = useMeteosStore();
 
 const mapEl = ref(null);
 const recherche = ref('');
@@ -179,7 +199,7 @@ let marqueur;
 const geometries = [];
 
 const selectedId = ref(null);
-const form = ref({ nom: '' });
+const form = ref({nom: ''});
 const showDeleteDialog = ref(false);
 const deleting = ref(false);
 const showUpdateDialog = ref(false);
@@ -192,6 +212,10 @@ const selectedZone = computed(() =>
 
 const isAdmin = computed(() =>
     authStore.currentUser.rights.some(r => r.startsWith('admin'))
+);
+
+const meteos = computed(() =>
+    selectedZone.value ? meteosStore.getMeteosByZone(selectedZone.value._id) : []
 );
 
 const canEdit = computed(() =>
@@ -211,8 +235,8 @@ const style = (zone) => ({
   fillOpacity: 0.35
 });
 
-function dessiner(zone) {
-  const layer = L.geoJSON(zone.geometrie, { style: style(zone) }).addTo(map);
+function draw(zone) {
+  const layer = L.geoJSON(zone.geometrie, {style: style(zone)}).addTo(map);
   layer.bindTooltip(`${zone.nom} appartenant à ${zone.garde.name}`);
   layers.set(zone._id, layer);
 }
@@ -229,7 +253,7 @@ function chevauche(geometrie) {
   }
 }
 
-async function createZone({ layer }) {
+async function createZone({layer}) {
   const geometrie = layer.toGeoJSON().geometry;
   layer.remove();
 
@@ -247,7 +271,7 @@ async function createZone({ layer }) {
     garde: authStore.currentUser,
   });
 
-  if (zone) dessiner(zone);
+  if (zone) draw(zone);
 }
 
 async function deleteZone() {
@@ -267,7 +291,7 @@ async function deleteZone() {
 async function confirmUpdate() {
   const id = selectedZone.value._id;
   saving.value = true;
-  await zonesStore.updateZone(id, { nom: form.value.nom.trim() });
+  await zonesStore.updateZone(id, {nom: form.value.nom.trim()});
   saving.value = false;
   showUpdateDialog.value = false;
 
@@ -275,7 +299,7 @@ async function confirmUpdate() {
   if (zone) layers.get(id)?.setTooltipContent(`${zone.nom} appartenant à ${zone.garde.name}`);
 }
 
-function rechercher() {
+function research() {
   const [lat, lng, ...reste] = recherche.value.trim().split(/[,;\s]+/).map(Number);
   const valide = reste.length === 0
       && Number.isFinite(lat) && Number.isFinite(lng)
@@ -292,7 +316,7 @@ function rechercher() {
 }
 
 watch(selectedZone, (zone) => {
-  form.value = { nom: zone?.nom ?? '' };
+  form.value = {nom: zone?.nom ?? ''};
 });
 
 onMounted(async () => {
@@ -320,7 +344,7 @@ onMounted(async () => {
   });
   map.on('pm:create', createZone);
 
-  zonesStore.zones?.forEach(dessiner);
+  zonesStore.zones?.forEach(draw);
 
   setTimeout(() => map.invalidateSize(), 0);
 
