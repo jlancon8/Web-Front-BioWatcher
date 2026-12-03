@@ -46,7 +46,18 @@
               @click="selectedId = zone._id"
           >
             <td class="px-2 py-3.5">
-              <p class="font-extrabold text-[#1b2a22]">
+              <p class="flex items-center gap-1.5 font-extrabold text-[#1b2a22]">
+                <svg
+                    v-if="zone.garde?._id === authStore.currentUser.id"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 640 640"
+                    fill="#2e7d32"
+                    class="h-5 w-5"
+                >
+                  <title>Votre zone</title>
+                  <path
+                      d="M463 448.2C440.9 409.8 399.4 384 352 384L288 384C240.6 384 199.1 409.8 177 448.2C212.2 487.4 263.2 512 320 512C376.8 512 427.8 487.3 463 448.2zM64 320C64 178.6 178.6 64 320 64C461.4 64 576 178.6 576 320C576 461.4 461.4 576 320 576C178.6 576 64 461.4 64 320zM320 336C359.8 336 392 303.8 392 264C392 224.2 359.8 192 320 192C280.2 192 248 224.2 248 264C248 303.8 280.2 336 320 336z"/>
+                </svg>
                 {{ zone.nom }}
               </p>
             </td>
@@ -94,6 +105,30 @@
             <div class="flex flex-col gap-1.5">
               <p class="text-[13px] text-[#55655b]">Garde affecté</p>
               <p class="text-sm text-[#1b2a22]">{{ selectedZone.garde?.name }}</p>
+            </div>
+
+            <!-- modules located in the selected zone -->
+            <div class="flex flex-col gap-2">
+              <p class="text-[13px] text-[#55655b]">Modules de la zone ({{ zoneModules.length }})</p>
+
+              <ul v-if="zoneModules.length" class="flex flex-col gap-1.5">
+                <li
+                    v-for="module in zoneModules"
+                    :key="module._id"
+                    class="flex items-center justify-between gap-2 text-sm text-[#1b2a22]"
+                >
+                  <span class="truncate">{{ module.name }}</span>
+                  <span class="flex shrink-0 items-center gap-1.5 text-[13px] text-[#55655b]">
+          <span
+              class="h-2 w-2 rounded-full"
+              :class="module.status === 'online' ? 'bg-[#1565c0]' : 'bg-[#757575]'"
+          ></span>
+          {{ module.status === 'online' ? 'En ligne' : 'Hors ligne' }}
+        </span>
+                </li>
+              </ul>
+
+              <p v-else class="text-sm text-[#55655b]">Aucun module dans cette zone</p>
             </div>
 
             <table v-if="meteos.length" class="w-full border-collapse text-sm">
@@ -187,10 +222,13 @@ import {useZonesStore} from '@/stores/modules/zones.store.js';
 import {useAuthStore} from '@/stores/modules/auth.store.js';
 import {useMeteosStore} from "@/stores/modules/meteos.store.js";
 import {formatDate} from "../../utils/formatter.js";
+import {useModulesStore} from "@/stores/modules/modules.store.js";
+import {ownerIcon} from "@/utils/consts.js";
 
 const zonesStore = useZonesStore();
 const authStore = useAuthStore();
 const meteosStore = useMeteosStore();
+const modulesStore = useModulesStore();
 
 const mapEl = ref(null);
 const recherche = ref('');
@@ -205,6 +243,8 @@ const deleting = ref(false);
 const showUpdateDialog = ref(false);
 const saving = ref(false);
 const layers = new Map();
+let modulesLayer;
+const meteos = ref([]);
 
 const selectedZone = computed(() =>
     zonesStore.zones?.find(z => z._id === selectedId.value) ?? null
@@ -212,10 +252,6 @@ const selectedZone = computed(() =>
 
 const isAdmin = computed(() =>
     authStore.currentUser.rights.some(r => r.startsWith('admin'))
-);
-
-const meteos = computed(() =>
-    selectedZone.value ? meteosStore.getMeteosByZone(selectedZone.value._id) : []
 );
 
 const canEdit = computed(() =>
@@ -229,6 +265,8 @@ const isDirty = computed(() =>
 
 const isValid = computed(() => form.value.nom.trim() !== '');
 
+const zoneModules = computed(() => modulesStore.getModulesByZoneId(selectedId.value));
+
 const style = (zone) => ({
   color: zone.garde._id === authStore.currentUser.id ? '#2e7d32' : '#e65100',
   weight: 2,
@@ -238,6 +276,16 @@ const style = (zone) => ({
 function draw(zone) {
   const layer = L.geoJSON(zone.geometrie, {style: style(zone)}).addTo(map);
   layer.bindTooltip(`${zone.nom} appartenant à ${zone.garde.name}`);
+
+  // the badge is added to the zone layer itself, so layers.get(id)?.remove() removes it with the zone
+  if (zone.garde?._id === authStore.currentUser.id) {
+    layer.addLayer(L.marker(layer.getBounds().getCenter(), {
+      icon: ownerIcon,
+      interactive: false,
+      keyboard: false
+    }));
+  }
+
   layers.set(zone._id, layer);
 }
 
@@ -271,7 +319,10 @@ async function createZone({layer}) {
     garde: authStore.currentUser,
   });
 
-  if (zone) draw(zone);
+  if (zone) {
+    draw(zone);
+    await modulesStore.getModules();
+  }
 }
 
 async function deleteZone() {
@@ -285,6 +336,7 @@ async function deleteZone() {
     layers.get(id)?.remove();
     layers.delete(id);
     selectedId.value = null;
+    await modulesStore.getModules();
   }
 }
 
@@ -315,9 +367,45 @@ function research() {
   map.setView([lat, lng], 15);
 }
 
+// watch to update the form when the selected zone changes
 watch(selectedZone, (zone) => {
   form.value = {nom: zone?.nom ?? ''};
 });
+
+// watch for meteos value change, and if selectedId is not null, then get the meteos for that zone
+watch(selectedId, async (id) => {
+  if (!id) return;
+  const data = await meteosStore.getMeteosByZone(id);
+  if (Array.isArray(data)) meteos.value = data;
+});
+
+watch(() => modulesStore.modules, drawModules, {deep: true});
+
+// draws a marker for each module that has a position
+// geojson is [lng, lat] and leaflet wants [lat, lng]
+function drawModules() {
+  if (!map) return;
+  modulesLayer.clearLayers();
+
+  modulesStore.modules.forEach(module => {
+    const coords = module.position?.coordinates;
+    if (!coords) return;
+
+    const content = document.createElement('div');
+    content.textContent = `${module.name} - ${module.status === 'online' ? 'En ligne' : 'Hors ligne'}`;
+
+    L.circleMarker([coords[1], coords[0]], {
+      pane: 'modules',
+      radius: 8,
+      color: '#fff',
+      weight: 2,
+      fillColor: module.status === 'online' ? '#1565c0' : '#757575',
+      fillOpacity: 1
+    })
+        .bindTooltip(content)
+        .addTo(modulesLayer);
+  });
+}
 
 onMounted(async () => {
   await zonesStore.getZones();
@@ -347,6 +435,12 @@ onMounted(async () => {
   zonesStore.zones?.forEach(draw);
 
   setTimeout(() => map.invalidateSize(), 0);
+
+  // own pane so the modules always stay above the zones, even the ones drawn later
+  map.createPane('modules').style.zIndex = 620;
+  modulesLayer = L.layerGroup().addTo(map);
+  await modulesStore.getModules();
+  drawModules();
 
 });
 

@@ -1,4 +1,4 @@
-import {ref} from 'vue'
+import {computed, ref} from 'vue'
 import {defineStore} from 'pinia'
 import modulesService from "@/services/modules.service.js"
 import {useNotificationStore} from "@/stores/modules/notifs.store.js";
@@ -58,11 +58,27 @@ export const useModulesStore = defineStore('modules', () => {
         return modules.value.filter(module => module.status === 'online');
     }
 
+    const modulesByZone = computed(() => {
+        console.log("module by zone computed")
+        const map = new Map();
+        modules.value.forEach(module => {
+            if (!module.zone) return;
+            const id = String(module.zone);
+            if (!map.has(id)) map.set(id, []);
+            map.get(id).push(module);
+        });
+        return map;
+    });
+
+    // modules located in a zone, empty array if there is none
+    const getModulesByZoneId = (zoneId) => modulesByZone.value.get(String(zoneId)) ?? [];
+
     return {
         getModules,
         getOnlineModules,
         modules,
         deleteModule,
-        updateModule
+        updateModule,
+        getModulesByZoneId
     }
 })
