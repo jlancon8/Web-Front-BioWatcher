@@ -69,7 +69,7 @@ const option = computed(() => ({
 
   xAxis: {
     type: 'time',
-    interval: 'auto',
+    interval: 0,
     axisLabel: {
       hideOverlap: true,
       formatter: (timestamp) =>
@@ -88,10 +88,10 @@ const option = computed(() => ({
   series: [{
     type: 'line',
     data: data.value,
-    showSymbol: true,
+    showSymbol: false,
     symbol: 'circle',
     symbolSize: 7.5,
-    smooth: true,
+    smooth: false,
 
     lineStyle: {
       width: 2.5,

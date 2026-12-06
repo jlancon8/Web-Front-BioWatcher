@@ -16,7 +16,8 @@
             <h3 class="truncate text-[17px] font-bold leading-5 text-[#1c3028]">{{ module.name }}</h3>
             <p class="truncate text-sm text-[#718078]">{{ module.shortName }}, {{ module.uc }}</p>
           </div>
-          <span class="shrink-0 rounded-full bg-[#d8ecdf] px-3 py-1 text-xs font-medium text-[#286642]">
+          <span class="shrink-0 rounded-full px-3 py-1 text-xs font-medium"
+          :class="module.status === 'online' ? 'bg-[#d8ecdf] text-[#286642]' : 'bg-[#fbe4e2] text-[#b42318]'">
             {{ module.status }}
           </span>
         </div>

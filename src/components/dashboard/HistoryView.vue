@@ -50,7 +50,14 @@
     <br>
 
     <section class="rounded-2xl border border-[#dce4dd] bg-white p-4 sm:p-5 mb-8" ref="chartContainer">
-      <h2 class="mb-3 font-extrabold text-[#1b2a22]">Évolution, {{ selectedModuleName }}</h2>
+      <div class="flex flex-row gap-1">
+      <h2 class="mb-3 font-extrabold text-[#1b2a22]">Évolution, {{ selectedModule?.name }}</h2>
+        [
+        <span :class="selectedModule?.status === 'online' ? 'font-bold text-green-700' : 'font-bold text-red-700'">
+          {{ selectedModule?.status === 'online' ? 'En ligne' : 'Hors ligne' }}
+        </span>
+        ]
+      </div>
       <LineChart
           :points="chartPoints"
           :unit="units[type]"
@@ -81,7 +88,7 @@
               class="border-b border-[#dce4dd] last:border-0"
           >
             <td class="px-2 py-3 text-[#35483c]">{{ formatDate(measure.date) }}</td>
-            <td class="px-2 py-3 text-[#35483c]">{{ selectedModuleName }}</td>
+            <td class="px-2 py-3 text-[#35483c]">{{ selectedModule?.name }}</td>
             <td class="px-2 py-3 text-[#35483c]">{{ measure.type }}</td>
             <td class="px-2 py-3 text-[#35483c] text-right">{{ formatType(measure.value, measure.type) }}</td>
           </tr>
@@ -163,8 +170,8 @@ const stats = ref(null)
 const chartPoints = ref([])
 const chartContainer = ref(null)
 
-const selectedModuleName = computed(() =>
-    modulesStore.modules.find(module => module._id === moduleId.value)?.name ?? ''
+const selectedModule = computed(() =>
+    modulesStore.modules.find(module => module._id === moduleId.value) ?? null
 )
 
 const historyMeasures = computed(() => {
