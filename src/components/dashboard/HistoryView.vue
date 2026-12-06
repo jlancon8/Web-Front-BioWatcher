@@ -146,7 +146,8 @@ const currentPage = ref(1)
 const chartColors = {
   temperature: {line: '#c9731a', area: '#f6e3c8'},
   humidity: {line: '#2f6b8f', area: '#d9e8f2'},
-  pm25: {line: '#6b5b8f', area: '#e4def0'}
+  pressure: {line: '#6b2f8f', area: '#e3d9f2'},
+  co2: {line: '#8f2f2f', area: '#f2d9d9'}
 }
 
 const periods = [

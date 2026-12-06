@@ -1,7 +1,7 @@
 import L from "leaflet";
 
-export const types = ['temperature', 'humidity', 'pm25']
-export const units = {temperature: '°C', humidity: '%', pm25: 'µg/m³'}
+export const types = ['temperature', 'humidity', 'pressure', 'co2']
+export const units = {temperature: '°C', humidity: '%', pressure: 'hPa', co2: 'ppm'}
 
 export const ownerIcon = L.divIcon({
     className: '',
