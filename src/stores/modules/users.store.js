@@ -65,11 +65,24 @@ export const useUsersStore = defineStore('users', () => {
     const createUser = async (data) => {
         try {
             const response = await usersService.createUser(data);
-            notificationsStore.notify('Utilisateur crée avec succès')
+
+            if (response.error) {
+                // on an http error, the api answer is nested in response.data
+                const message = response.data?.data ?? response.data
+                notificationsStore.notify(
+                    typeof message === 'string' ? message : 'Échec de la création de l\'utilisateur',
+                    'error'
+                )
+                return null
+            }
+
             createUserState(response.data)
+            notificationsStore.notify('Utilisateur créé avec succès')
+            return response.data
         } catch (e) {
             console.error(e)
-            notificationsStore.notify('Échec de la mise à jour de l\'utilisateur', 'error')
+            notificationsStore.notify('Échec de la création de l\'utilisateur', 'error')
+            return null
         }
     }
 

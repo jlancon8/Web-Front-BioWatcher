@@ -402,12 +402,15 @@ const saveAccount = async () => {
   if (creating.value) {
     saving.value = true
     data.password = form.value.password
-    await userStore.createUser(data)
+    const created = await userStore.createUser(data)
+    saving.value = false
+
+    // keep the form open so the admin can fix the refused values
+    if (!created) return
 
     creating.value = false
     selectedId.value = null
     form.value = emptyForm()
-    saving.value = false
     return
   }
 
