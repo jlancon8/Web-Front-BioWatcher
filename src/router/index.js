@@ -51,6 +51,16 @@ const router = createRouter({
                         roles: ['admin']
                     }
                 },
+                {
+                    path: 'risks',
+                    name: 'risks-management',
+                    component: () => import('@/components/dashboard/RisksView.vue'),
+                },
+                {
+                    path: 'alerts',
+                    name: 'alerts-management',
+                    component: () => import('@/components/dashboard/AlertsView.vue'),
+                },
             ]
         },
         {

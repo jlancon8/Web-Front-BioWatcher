@@ -15,11 +15,12 @@ const formatDate = (date) => {
     })
 }
 
-const formatType = (value, type) => {
+const formatType = (value, type) => { // measures types
     const units = {
         temperature: '°C',
         humidity: '%',
-        pm25: 'µg/m³'
+        co2: 'ppm',
+        pressure: 'hPa',
     }
 
     if (type === null) {
@@ -27,6 +28,19 @@ const formatType = (value, type) => {
     }
 
     return `${Number(value).toFixed(2)} ${units[type] ?? ''}`
+}
+
+const formatAlertType = (type) => {
+    const types = {
+        risque_feu: 'Risque de feu',
+        detection: 'Détection',
+        depart_feu: 'Départ de feu',
+        braconnage: 'Braconnage',
+        preventive: 'Préventive',
+        reseau: 'Réseau'
+    }
+
+    return types[type] ?? type
 }
 
 const formatRole = (roles) => {
@@ -46,6 +60,7 @@ export {
     formatDate,
     formatType,
     formatRole,
+    formatAlertType,
     DAY,
     ROLES
 }

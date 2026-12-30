@@ -11,3 +11,37 @@ export const ownerIcon = L.divIcon({
     iconSize: [28, 28],
     iconAnchor: [14, 14]
 });
+
+export const ALERT_STATUS = {
+    nouvelle: {label: 'Nouvelle', class: 'bg-red-50 text-red-700 ring-red-200'},
+    en_cours: {label: 'Prise en charge', class: 'bg-amber-50 text-amber-800 ring-amber-200'},
+    confirmee: {label: 'Confirmée', class: 'bg-orange-50 text-orange-800 ring-orange-200'},
+    traitee: {label: 'Traitée', class: 'bg-blue-50 text-blue-700 ring-blue-200'},
+    infirmee: {label: 'Infirmée', class: 'bg-slate-100 text-slate-600 ring-slate-200'},
+    cloturee: {label: 'Clôturée', class: 'bg-green-50 text-green-700 ring-green-200'}
+}
+
+export const LEVELS = {
+    1: ['Faible', 'text-green-700'],
+    2: ['Modéré', 'text-yellow-700'],
+    3: ['Assez élevé', 'text-orange-600'],
+    4: ['Élevé', 'text-red-600'],
+    5: ['Très élevé', 'text-red-800']
+}
+
+export const ALERTS_ACTIONS = {
+        nouvelle: [
+            { value: 'en_cours', label: 'Prendre en charge' },
+            { value: 'infirmee', label: 'Infirmer' },
+            { value: 'confirmee', label: 'Confirmer' }
+        ],
+        en_cours: [
+            { value: 'confirmee', label: 'Confirmer' },
+            { value: 'infirmee', label: 'Infirmer' }
+        ],
+        confirmee: [
+            { value: 'traitee', label: 'Marquer comme traitée' }
+        ],
+        infirmee: [],
+        traitee: []
+}

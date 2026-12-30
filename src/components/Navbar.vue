@@ -105,8 +105,6 @@ const isMenuOpen = ref(false)
 
 const navLinks = [
   {label: 'Dashboard', to: '/dashboard', roles: ['admin', 'garde', 'gestionnaire']},
-  {label: 'Risque du jour', to: '/risque'},
-  {label: 'Restrictions d\'accès', to: '/restrictions'},
 ]
 
 const displayName = computed(() => authStore.currentUser?.name ?? authStore.currentUser?.login)

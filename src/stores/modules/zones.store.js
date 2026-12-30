@@ -94,6 +94,10 @@ export const useZonesStore = defineStore('zones', () => {
         }
     }
 
+    const getZoneById = (idZone) => {
+        return zones.value.find(zone => String(zone._id) === String(idZone));
+    }
+
     return {
         getZones,
         zones,
@@ -101,6 +105,7 @@ export const useZonesStore = defineStore('zones', () => {
         getMyZones,
         createZone,
         updateZone,
-        deleteZone
+        deleteZone,
+        getZoneById
     }
 })

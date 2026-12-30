@@ -73,12 +73,15 @@ export const useModulesStore = defineStore('modules', () => {
     // modules located in a zone, empty array if there is none
     const getModulesByZoneId = (zoneId) => modulesByZone.value.get(String(zoneId)) ?? [];
 
+    const getModuleById = (moduleId) => modules.value.find(module => String(module._id) === String(moduleId)) ?? null;
+
     return {
         getModules,
         getOnlineModules,
         modules,
         deleteModule,
         updateModule,
-        getModulesByZoneId
+        getModulesByZoneId,
+        getModuleById
     }
 })

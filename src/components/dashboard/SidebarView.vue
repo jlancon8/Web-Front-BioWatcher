@@ -109,6 +109,8 @@ const allMenuItems = [
   { label: 'Historique', to: '/dashboard/history' },
   { label: 'Gestion des modules', to: '/dashboard/modules'},
   { label: 'Gestion des zones', to: '/dashboard/map', roles: ['garde'] },
+  { label: 'Risque incendie', to: '/dashboard/risks', roles: ['admin'] },
+  { label: 'Alertes', to: '/dashboard/alerts', roles: ['admin'] },
   { label: 'Comptes', to: '/dashboard/accounts', roles: ['admin'] }
 ];
 
