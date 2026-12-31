@@ -23,6 +23,7 @@ export const useAlertsStore = defineStore('alerts', () => {
     const getAlerts = async () => {
         try {
             const response = await alertsService.getAlerts();
+            if (response.error) return // keeps the last known alerts
             setAlertsState(response.data)
         } catch (e) {
             console.error(e)

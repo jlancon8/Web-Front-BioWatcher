@@ -37,7 +37,25 @@ const formatAlertType = (type) => {
         depart_feu: 'Départ de feu',
         braconnage: 'Braconnage',
         preventive: 'Préventive',
-        reseau: 'Réseau'
+        reseau: 'Réseau',
+        tir: 'Tir détecté',
+        coupe_suspecte: 'Coupe suspecte',
+        vehicule_interdit: 'Véhicule détecté',
+        presence_humaine: 'Présence humaine'
+    }
+
+    return types[type] ?? type
+}
+
+const formatDetectionType = (type) => {
+    const types = {
+        fumee: 'Fumée',
+        tir: 'Coup de feu',
+        tronconneuse: 'Tronçonneuse',
+        vehicule: 'Moteur de véhicule',
+        humain: 'Personne',
+        espece: 'Animal',
+        chant: 'Chant'
     }
 
     return types[type] ?? type
@@ -61,6 +79,7 @@ export {
     formatType,
     formatRole,
     formatAlertType,
+    formatDetectionType,
     DAY,
     ROLES
 }

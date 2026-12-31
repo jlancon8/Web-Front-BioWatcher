@@ -29,7 +29,7 @@
           <b class="block">{{ formatAlertType(a.type) }}</b>
           <div class="flex items-center justify-between gap-2">
             <span class="text-sm text-[#55655b] font-bold">
-              {{ a.zone?.nom }} - {{ formatDate(a.creeeLe) }}
+              {{ a.zone?.nom ?? 'Zone inconnue' }} - {{ formatDate(a.creeeLe) }}
             </span>
 
             <span
@@ -56,7 +56,7 @@
           <span v-if="selectedAlert.type === 'reseau'">
             ({{ modulesStore.getModuleById(selectedAlert.module)?.name ?? '' }})
           </span>
-          - Dans la zone {{ selectedAlert.zone?.nom ?? 'Zone inconnue' }}
+          - {{ selectedAlert.zone ? `Dans la zone ${selectedAlert.zone.nom}` : 'Zone inconnue' }}
         </h2>
 
         <div class="flex flex-wrap gap-2">
@@ -95,6 +95,12 @@
             </div>
           </div>
         </div>
+
+        <AlertDetections
+            v-if="selectedAlert.detections?.length > 0"
+            :key="selectedAlert._id"
+            :detections="selectedAlert.detections"
+        />
 
         <div>
           <h3 class="mb-2 font-bold">Historique</h3>
@@ -142,7 +148,8 @@
 </template>
 
 <script setup>
-import {computed, onMounted, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import AlertDetections from "@/components/dashboard/AlertDetections.vue"
 import {useAlertsStore} from "@/stores/modules/alerts.store.js"
 import {formatAlertType, formatDate, formatType} from "@/utils/formatter.js";
 import {ALERT_STATUS, ALERTS_ACTIONS} from "@/utils/consts.js";
@@ -152,6 +159,9 @@ import {useModulesStore} from "@/stores/modules/modules.store.js";
 const alertsStore = useAlertsStore()
 const userStore = useUsersStore()
 const modulesStore = useModulesStore()
+
+const REFRESH_DELAY = 15000 // ms
+let refreshTimer = null
 
 const selectedId = ref(null)
 
@@ -187,6 +197,8 @@ async function changeStatus(status) {
 }
 
 onMounted(async () => {
+  refreshTimer = setInterval(alertsStore.getAlerts, REFRESH_DELAY)
+
   await userStore.getUsers()
   await alertsStore.getAlerts()
   await modulesStore.getModules()
@@ -195,6 +207,8 @@ onMounted(async () => {
     selectedId.value = alerts.value[0]._id
   }
 })
+
+onBeforeUnmount(() => clearInterval(refreshTimer))
 
 watch(alerts, (newAlerts) => { // when alerts change, check if selectedId is still valid and update it if not
   if (!newAlerts.some(a => String(a._id) === String(selectedId.value))) {

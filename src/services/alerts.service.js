@@ -1,5 +1,5 @@
 
-import {getRequest, patchRequest} from "@/services/axios.service.js";
+import {API_URL, getRequest, patchRequest} from "@/services/axios.service.js";
 
 export async function getAlerts(){
     let response = null;
@@ -29,7 +29,13 @@ async function updateAlertStatusFromAPI(idAlert, statut, note) {
     return patchRequest("/alerts/"+idAlert+"/status", {statut, note}, "UPDATE-ALERT-STATUS")
 }
 
+// address of a photo or a sound, to use directly in src: the browser sends the session cookie
+export function getMediaUrl(idMedia, annotated = false) {
+    return API_URL + "/medias/" + idMedia + "/fichier" + (annotated ? "?version=annotee" : "")
+}
+
 export default {
     getAlerts,
+    getMediaUrl,
     updateAlertStatus
 }
